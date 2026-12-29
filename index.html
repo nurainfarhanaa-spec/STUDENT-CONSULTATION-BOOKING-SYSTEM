@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Consultation Booking System — D3 Prototype</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --slate-bg: #f1f5f9;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      font-weight: 500;
+      transition: 0.15s ease;
+    }
+
+    button:hover { background: var(--slate-bg); }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--primary-hover); }
+    button.danger {
+      background: var(--danger-bg);
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+    button.success {
+      background: var(--success-bg);
+      border-color: #bbf7d0;
+      color: var(--success);
+    }
+    button.small { padding: 5px 10px; font-size: 0.85rem; }
+
+    main {
+      max-width: 1200px;
+      margin: 24px auto;
+      padding: 0 20px 48px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    h1, h2, h3 { margin: 0 0 12px; }
+    h2 { font-size: 1.15rem; }
+    p.muted { color: var(--muted); margin: 0 0 14px; font-size: 0.92rem; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 0.92rem;
+      border: 1px solid transparent;
+    }
+    .alert.error { background: var(--danger-bg); border-color: #fecaca; color: var(--danger); }
+    .alert.success { background: var(--success-bg); border-color: #bbf7d0; color: var(--success); }
+    .alert.warn { background: var(--warn-bg); border-color: #fde68a; color: var(--warn); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+    th {
+      background: var(--slate-bg);
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+
+    .status {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .status.Pending { background: #fef3c7; color: #92400e; }
+    .status.Approved { background: #dcfce7; color: #166534; }
+    .status.Rejected { background: #fee2e2; color: #991b1b; }
+    .status.Completed { background: #dbeafe; color: #1e40af; }
+    .status.Cancelled { background: #e2e8f0; color: #334155; }
+
+    .demo-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--slate-bg);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+    .toggle-row input { width: auto; }
+
+    .schema-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .schema-tabs button.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      margin: 0;
+    }
+
+    .hidden { display: none; }
+    .actions-cell { display: flex; flex-wrap: wrap; gap: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Student Consultation Booking System</span>
+      <span class="badge">D3 Prototype</span>
+    </div>
+    <div class="nav-actions">
+      <button id="btnToggleDb" class="small">DB Schema (5 Tables)</button>
+      <button id="btnResetDb" class="small danger">Reset Seed Data</button>
+      <span id="sessionBadge" class="badge hidden"></span>
+      <button id="btnLogout" class="small hidden">Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="globalAlert" class="alert hidden"></div>
+
+    <!-- LOGIN VIEW -->
+    <section id="loginView" class="card" style="max-width: 540px; margin: 28px auto;">
+      <h1>Sign In</h1>
+      <p class="muted">Role-based authentication for Student and Lecturer accounts (D3 baseline + D4 lifecycle readiness).</p>
+
+      <form id="loginForm">
+        <div class="form-row">
+          <div>
+            <label for="loginEmail">Email Address</label>
+            <input id="loginEmail" type="email" required placeholder="307982@student.uum.edu.my" />
+          </div>
+          <div>
+            <label for="loginRole">Role</label>
+            <select id="loginRole">
+              <option value="student">Student</option>
+              <option value="lecturer">Lecturer</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-bottom: 14px;">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="primary" style="width: 100%;">Log In</button>
+      </form>
+
+      <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid #e2e8f0;">
+        <div style="font-size: 0.82rem; font-weight: 600; color: var(--muted);">Quick Demo Accounts (password: <code>demo123</code>)</div>
+        <div class="demo-pills">
+          <button type="button" class="small" data-demo="307982@student.uum.edu.my|student">Nur Aisyah (Student)</button>
+          <button type="button" class="small" data-demo="289598@student.uum.edu.my|student">Nurain Farhana (Student)</button>
+          <button type="button" class="small" data-demo="mazni@uum.edu.my|lecturer">Prof. Madya Dr. Mazni (Lecturer)</button>
+          <button type="button" class="small" data-demo="ahmad@uum.edu.my|lecturer">Dr. Ahmad (Lecturer)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STUDENT PORTAL -->
+    <section id="studentView" class="hidden">
+      <div class="card">
+        <h2>Available Consultation Slots</h2>
+        <p class="muted">Filter slots by lecturer, date, or consultation mode. Double-booking is blocked automatically.</p>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="simulateConflictToggle" />
+          <span><strong>Simulate Concurrent Booking:</strong> Trigger the exact <code>"This consultation slot is no longer available."</code> conflict banner on your next booking attempt.</span>
+        </label>
+
+        <div class="form-row">
+          <div>
+            <label for="filterLecturer">Lecturer</label>
+            <select id="filterLecturer">
+              <option value="">All Lecturers</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterDate">Date</label>
+            <input id="filterDate" type="date" />
+          </div>
+          <div>
+            <label for="filterMode">Consultation Mode</label>
+            <select id="filterMode">
+              <option value="">All Modes</option>
+              <option value="Face-to-Face">Face-to-Face</option>
+              <option value="Online">Online</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button id="btnClearFilters" type="button" style="width:100%;">Clear Filters</button>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Lecturer</th>
+                <th>Date & Time</th>
+                <th>Mode</th>
+                <th>Location / Link</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="studentSlotsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>My Consultation Requests</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Lecturer</th>
+                <th>Slot</th>
+                <th>Mode</th>
+                <th>Topic</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="studentRequestsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- LECTURER PORTAL -->
+    <section id="lecturerView" class="hidden">
+      <div class="card">
+        <h2>Create Consultation Slot</h2>
+        <p class="muted">Publish available slots with dynamic validation for Face-to-Face room or Online meeting link.</p>
+        <form id="createSlotForm">
+          <div class="form-row">
+            <div>
+              <label for="slotDate">Date</label>
+              <input id="slotDate" type="date" required />
+            </div>
+            <div>
+              <label for="slotStart">Start Time</label>
+              <input id="slotStart" type="time" value="10:00" required />
+            </div>
+            <div>
+              <label for="slotEnd">End Time</label>
+              <input id="slotEnd" type="time" value="10:30" required />
+            </div>
+            <div>
+              <label for="slotMode">Consultation Mode</label>
+              <select id="slotMode" required>
+                <option value="Face-to-Face">Face-to-Face</option>
+                <option value="Online">Online</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label id="slotLocationLabel" for="slotLocation">Room / Venue</label>
+              <input id="slotLocation" type="text" required placeholder="e.g., SOC-302 or TISSA Room 2" />
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button type="submit" class="primary" style="width:100%;">+ Publish Slot</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Booking Requests & Consultation Lifecycle</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Student</th>
+                <th>Slot</th>
+                <th>Mode</th>
+                <th>Topic</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="lecturerRequestsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>My Consultation Slots</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Slot ID</th>
+                <th>Date & Time</th>
+                <th>Mode</th>
+                <th>Location / Link</th>
+                <th>Availability</th>
+              </tr>
+            </thead>
+            <tbody id="lecturerSlotsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5-TABLE DB INSPECTOR -->
+    <section id="dbInspector" class="card hidden">
+      <h2>Live D2 5-Table Database Inspector (<code>localStorage</code>)</h2>
+      <div class="schema-tabs" id="schemaTabs"></div>
+      <pre id="schemaOutput"></pre>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "scbs_d3_db_v1";
+    const SESSION_KEY = "scbs_d3_session_v1";
+
+    const SEED_DB = {
+      users: [
+        { user_id: 1, name: "Nur Aisyah", email: "307982@student.uum.edu.my", password: "demo123", role: "student" },
+        { user_id: 2, name: "Nurain Farhana", email: "289598@student.uum.edu.my", password: "demo123", role: "student" },
+        { user_id: 3, name: "Prof. Madya Dr. Mazni Omar", email: "mazni@uum.edu.my", password: "demo123", role: "lecturer" },
+        { user_id: 4, name: "Dr. Ahmad", email: "ahmad@uum.edu.my", password: "demo123", role: "lecturer" }
+      ],
+      students: [
+        { student_id: 1, user_id: 1, matric_no: "307982", program: "BSc Information Technology" },
+        { student_id: 2, user_id: 2, matric_no: "289598", program: "BSc Information Technology" }
+      ],
+      lecturers: [
+        { lecturer_id: 1, user_id: 3, staff_id: "L001", department: "School of Computing", office_location: "SOC-302" },
+        { lecturer_id: 2, user_id: 4, staff_id: "L002", department: "School of Computing", office_location: "SOC-214" }
+      ],
+      consultation_slots: [
+        { slot_id: 101, lecturer_id: 1, date: "2027-01-12", start_time: "10:00", end_time: "10:30", consultation_type: "Online", location_or_link: "https://meet.google.com/d2-review", is_available: true },
+        { slot_id: 102, lecturer_id: 1, date: "2027-01-12", start_time: "11:00", end_time: "11:30", consultation_type: "Face-to-Face", location_or_link: "SOC-302", is_available: true },
+        { slot_id: 103, lecturer_id: 2, date: "2027-01-14", start_time: "14:00", end_time: "14:30", consultation_type: "Face-to-Face", location_or_link: "SOC-214", is_available: false }
+      ],
+      booking_requests: [
+        { request_id: 501, student_id: 2, lecturer_id: 2, slot_id: 103, topic: "D2 Sequence Diagram Review", status: "Pending", cancelled_by_role: null, created_at: "2026-12-30T01:00:00Z" }
+      ]
+    };
+
+    function loadDb() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_DB));
+        return structuredClone(SEED_DB);
+      }
+      return JSON.parse(raw);
+    }
+
+    function saveDb(db) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+
+    function getSession() {
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }
+
+    function setSession(sess) {
+      if (sess) sessionStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+      else sessionStorage.removeItem(SESSION_KEY);
+    }
+
+    function showAlert(type, message) {
+      const el = document.getElementById("globalAlert");
+      el.className = `alert ${type}`;
+      el.textContent = message;
+      el.classList.remove("hidden");
+    }
+
+    function hideAlert() {
+      document.getElementById("globalAlert").classList.add("hidden");
+    }
+
+    function lecturerName(db, lecturerId) {
+      const lec = db.lecturers.find(l => l.lecturer_id === lecturerId);
+      const usr = lec && db.users.find(u => u.user_id === lec.user_id);
+      return usr ? usr.name : "Unknown Lecturer";
+    }
+
+    function studentName(db, studentId) {
+      const stu = db.students.find(s => s.student_id === studentId);
+      const usr = stu && db.users.find(u => u.user_id === stu.user_id);
+      return usr ? `${usr.name} (${stu.matric_no})` : "Unknown Student";
+    }
+
+    function formatSlot(slot) {
+      return `${slot.date} · ${slot.start_time}–${slot.end_time}`;
+    }
+
+    function render() {
+      const db = loadDb();
+      const session = getSession();
+
+      const loginView = document.getElementById("loginView");
+      const studentView = document.getElementById("studentView");
+      const lecturerView = document.getElementById("lecturerView");
+      const sessionBadge = document.getElementById("sessionBadge");
+      const btnLogout = document.getElementById("btnLogout");
+
+      if (!session) {
+        loginView.classList.remove("hidden");
+        studentView.classList.add("hidden");
+        lecturerView.classList.add("hidden");
+        sessionBadge.classList.add("hidden");
+        btnLogout.classList.add("hidden");
+      } else {
+        loginView.classList.add("hidden");
+        sessionBadge.textContent = `${session.name} (${session.role})`;
+        sessionBadge.classList.remove("hidden");
+        btnLogout.classList.remove("hidden");
+
+        if (session.role === "student") {
+          studentView.classList.remove("hidden");
+          lecturerView.classList.add("hidden");
+          renderStudentPortal(db, session);
+        } else {
+          lecturerView.classList.remove("hidden");
+          studentView.classList.add("hidden");
+          renderLecturerPortal(db, session);
+        }
+      }
+
+      renderDbInspector(db);
+    }
+
+    function renderStudentPortal(db, session) {
+      const filterLec = document.getElementById("filterLecturer");
+      const currentFilterLec = filterLec.value;
+      filterLec.innerHTML = `<option value="">All Lecturers</option>` + db.lecturers.map(l => {
+        const usr = db.users.find(u => u.user_id === l.user_id);
+        return `<option value="${l.lecturer_id}">${usr.name}</option>`;
+      }).join("");
+      filterLec.value = currentFilterLec;
+
+      const dateVal = document.getElementById("filterDate").value;
+      const modeVal = document.getElementById("filterMode").value;
+
+      const slotsBody = document.getElementById("studentSlotsBody");
+      const filteredSlots = db.consultation_slots.filter(s => {
+        if (currentFilterLec && String(s.lecturer_id) !== currentFilterLec) return false;
+        if (dateVal && s.date !== dateVal) return false;
+        if (modeVal && s.consultation_type !== modeVal) return false;
+        return true;
+      });
+
+      slotsBody.innerHTML = filteredSlots.map(s => {
+        const locHtml = s.consultation_type === "Online"
+          ? `<a href="${s.location_or_link}" target="_blank" rel="noopener">${s.location_or_link}</a>`
+          : s.location_or_link;
+        return `
+          <tr>
+            <td>${lecturerName(db, s.lecturer_id)}</td>
+            <td>${formatSlot(s)}</td>
+            <td>${s.consultation_type}</td>
+            <td>${locHtml}</td>
+            <td><span class="status ${s.is_available ? "Approved" : "Cancelled"}">${s.is_available ? "Available" : "Unavailable"}</span></td>
+            <td>
+              <button class="small primary" ${!s.is_available ? "disabled" : ""} onclick="requestBooking(${s.slot_id})">
+                Request Booking
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="6" class="muted">No matching slots found.</td></tr>`;
+
+      const stu = db.students.find(st => st.user_id === session.user_id);
+      const myReqs = db.booking_requests.filter(r => r.student_id === stu.student_id);
+      const reqBody = document.getElementById("studentRequestsBody");
+
+      reqBody.innerHTML = myReqs.map(r => {
+        const slot = db.consultation_slots.find(s => s.slot_id === r.slot_id);
+        const canCancel = r.status === "Pending" || r.status === "Approved";
+        return `
+          <tr>
+            <td>#${r.request_id}</td>
+            <td>${lecturerName(db, r.lecturer_id)}</td>
+            <td>${slot ? formatSlot(slot) : "Slot #" + r.slot_id}</td>
+            <td>${slot ? slot.consultation_type : "-"}</td>
+            <td>${r.topic}</td>
+            <td><span class="status ${r.status}">${r.status}</span>${r.cancelled_by_role ? ` <small class="muted">by ${r.cancelled_by_role}</small>` : ""}</td>
+            <td>
+              ${canCancel ? `<button class="small danger" onclick="cancelBooking(${r.request_id}, 'student')">Cancel</button>` : "-"}
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="7" class="muted">No booking requests yet.</td></tr>`;
+    }
+
+    function renderLecturerPortal(db, session) {
+      const lec = db.lecturers.find(l => l.user_id === session.user_id);
+      const myReqs = db.booking_requests.filter(r => r.lecturer_id === lec.lecturer_id);
+      const reqBody = document.getElementById("lecturerRequestsBody");
+
+      reqBody.innerHTML = myReqs.map(r => {
+        const slot = db.consultation_slots.find(s => s.slot_id === r.slot_id);
+        const btns = [];
+        if (r.status === "Pending") {
+          btns.push(`<button class="small success" onclick="updateRequestStatus(${r.request_id}, 'Approved')">Approve</button>`);
+          btns.push(`<button class="small danger" onclick="updateRequestStatus(${r.request_id}, 'Rejected')">Reject</button>`);
+        }
+        if (r.status === "Approved") {
+          btns.push(`<button class="small primary" onclick="updateRequestStatus(${r.request_id}, 'Completed')">Mark Completed</button>`);
+          btns.push(`<button class="small danger" onclick="cancelBooking(${r.request_id}, 'lecturer')">Cancel</button>`);
+        }
+        return `
+          <tr>
+            <td>#${r.request_id}</td>
+            <td>${studentName(db, r.student_id)}</td>
+            <td>${slot ? formatSlot(slot) : "Slot #" + r.slot_id}</td>
+            <td>${slot ? slot.consultation_type : "-"}</td>
+            <td>${r.topic}</td>
+            <td><span class="status ${r.status}">${r.status}</span>${r.cancelled_by_role ? ` <small class="muted">by ${r.cancelled_by_role}</small>` : ""}</td>
+            <td class="actions-cell">${btns.join("") || "-"}</td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="7" class="muted">No incoming requests.</td></tr>`;
+
+      const mySlots = db.consultation_slots.filter(s => s.lecturer_id === lec.lecturer_id);
+      const slotBody = document.getElementById("lecturerSlotsBody");
+      slotBody.innerHTML = mySlots.map(s => `
+        <tr>
+          <td>#${s.slot_id}</td>
+          <td>${formatSlot(s)}</td>
+          <td>${s.consultation_type}</td>
+          <td>${s.location_or_link}</td>
+          <td><span class="status ${s.is_available ? "Approved" : "Cancelled"}">${s.is_available ? "Available" : "Booked / Unavailable"}</span></td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" class="muted">No slots created yet.</td></tr>`;
+    }
+
+    let activeSchemaTable = "users";
+    function renderDbInspector(db) {
+      const tabs = document.getElementById("schemaTabs");
+      const tables = Object.keys(SEED_DB);
+      tabs.innerHTML = tables.map(t => `
+        <button type="button" class="small ${t === activeSchemaTable ? "active" : ""}" onclick="selectSchemaTable('${t}')">${t}</button>
+      `).join("");
+      document.getElementById("schemaOutput").textContent = JSON.stringify(db[activeSchemaTable], null, 2);
+    }
+
+    window.selectSchemaTable = (t) => {
+      activeSchemaTable = t;
+      renderDbInspector(loadDb());
+    };
+
+    window.requestBooking = (slotId) => {
+      const simConflict = document.getElementById("simulateConflictToggle").checked;
+      if (simConflict) {
+        showAlert("error", "This consultation slot is no longer available.");
+        return;
+      }
+
+      const db = loadDb();
+      const session = getSession();
+      const stu = db.students.find(s => s.user_id === session.user_id);
+      const slot = db.consultation_slots.find(s => s.slot_id === slotId);
+
+      const activeConflict = db.booking_requests.some(
+        r => r.slot_id === slotId && (r.status === "Pending" || r.status === "Approved")
+      );
+
+      if (!slot || !slot.is_available || activeConflict) {
+        showAlert("error", "This consultation slot is no longer available.");
+        render();
+        return;
+      }
+
+      const topic = prompt("Enter consultation topic (e.g., D2 ERD Walkthrough):", "Project Consultation");
+      if (!topic) return;
+
+      const nextId = Math.max(500, ...db.booking_requests.map(r => r.request_id)) + 1;
+      db.booking_requests.push({
+        request_id: nextId,
+        student_id: stu.student_id,
+        lecturer_id: slot.lecturer_id,
+        slot_id: slot.slot_id,
+        topic: topic.trim(),
+        status: "Pending",
+        cancelled_by_role: null,
+        created_at: new Date().toISOString()
+      });
+      slot.is_available = false;
+
+      saveDb(db);
+      showAlert("success", `Booking request #${nextId} submitted (Pending approval).`);
+      render();
+    };
+
+    window.cancelBooking = (requestId, role) => {
+      const db = loadDb();
+      const req = db.booking_requests.find(r => r.request_id === requestId);
+      if (!req) return;
+      req.status = "Cancelled";
+      req.cancelled_by_role = role;
+
+      const slot = db.consultation_slots.find(s => s.slot_id === req.slot_id);
+      if (slot) slot.is_available = true;
+
+      saveDb(db);
+      showAlert("warn", `Booking #${requestId} cancelled by ${role}; slot released.`);
+      render();
+    };
+
+    window.updateRequestStatus = (requestId, nextStatus) => {
+      const db = loadDb();
+      const req = db.booking_requests.find(r => r.request_id === requestId);
+      if (!req) return;
+      req.status = nextStatus;
+
+      if (nextStatus === "Rejected") {
+        const slot = db.consultation_slots.find(s => s.slot_id === req.slot_id);
+        if (slot) slot.is_available = true;
+      }
+
+      saveDb(db);
+      showAlert("success", `Booking #${requestId} updated to ${nextStatus}.`);
+      render();
+    };
+
+    // Event bindings
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+      const role = document.getElementById("loginRole").value;
+
+      const db = loadDb();
+      const user = db.users.find(u => u.email.toLowerCase() === email && u.password === password && u.role === role);
+      if (!user) {
+        showAlert("error", "Invalid email, password, or selected role.");
+        return;
+      }
+      hideAlert();
+      setSession({ user_id: user.user_id, name: user.name, role: user.role });
+      render();
+    });
+
+    document.querySelectorAll("[data-demo]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const [email, role] = btn.dataset.demo.split("|");
+        document.getElementById("loginEmail").value = email;
+        document.getElementById("loginPassword").value = "demo123";
+        document.getElementById("loginRole").value = role;
+        document.getElementById("loginForm").requestSubmit();
+      });
+    });
+
+    document.getElementById("btnLogout").addEventListener("click", () => {
+      setSession(null);
+      hideAlert();
+      render();
+    });
+
+    document.getElementById("btnToggleDb").addEventListener("click", () => {
+      document.getElementById("dbInspector").classList.toggle("hidden");
+    });
+
+    document.getElementById("btnResetDb").addEventListener("click", () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_DB));
+      showAlert("warn", "Database reset to D3 seed data.");
+      render();
+    });
+
+    document.getElementById("slotMode").addEventListener("change", (e) => {
+      const isOnline = e.target.value === "Online";
+      document.getElementById("slotLocationLabel").textContent = isOnline ? "Meeting Link (URL)" : "Room / Venue";
+      document.getElementById("slotLocation").placeholder = isOnline ? "https://meet.google.com/..." : "e.g., SOC-302";
+    });
+
+    document.getElementById("createSlotForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const db = loadDb();
+      const session = getSession();
+      const lec = db.lecturers.find(l => l.user_id === session.user_id);
+
+      const date = document.getElementById("slotDate").value;
+      const start_time = document.getElementById("slotStart").value;
+      const end_time = document.getElementById("slotEnd").value;
+      const consultation_type = document.getElementById("slotMode").value;
+      const location_or_link = document.getElementById("slotLocation").value.trim();
+
+      if (consultation_type === "Online" && !/^https?:\/\//i.test(location_or_link)) {
+        showAlert("error", "Please enter a valid meeting link starting with http:// or https://.");
+        return;
+      }
+
+      const nextSlotId = Math.max(100, ...db.consultation_slots.map(s => s.slot_id)) + 1;
+      db.consultation_slots.push({
+        slot_id: nextSlotId,
+        lecturer_id: lec.lecturer_id,
+        date,
+        start_time,
+        end_time,
+        consultation_type,
+        location_or_link,
+        is_available: true
+      });
+
+      saveDb(db);
+      e.target.reset();
+      showAlert("success", `Consultation slot #${nextSlotId} published.`);
+      render();
+    });
+
+    ["filterLecturer", "filterDate", "filterMode"].forEach(id => {
+      document.getElementById(id).addEventListener("change", render);
+    });
+
+    document.getElementById("btnClearFilters").addEventListener("click", () => {
+      document.getElementById("filterLecturer").value = "";
+      document.getElementById("filterDate").value = "";
+      document.getElementById("filterMode").value = "";
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
