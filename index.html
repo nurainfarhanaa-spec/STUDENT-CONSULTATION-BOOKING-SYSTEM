@@ -827,6 +827,22 @@
         return;
       }
 
+      if (start_time >= end_time) {
+        showAlert("error", "Start time must be before end time.");
+        return;
+      }
+
+      const hasOverlap = db.consultation_slots.some(
+      s => s.lecturer_id === lec.lecturer_id &&
+           s.date === date &&
+           start_time < s.end_time &&
+           end_time > s.start_time
+      );
+
+      if (hasOverlap) {
+        showAlert("error", "This slot overlaps with an existing consultation slot.");
+      }
+
       const nextSlotId = Math.max(100, ...db.consultation_slots.map(s => s.slot_id)) + 1;
       db.consultation_slots.push({
         slot_id: nextSlotId,
