@@ -396,6 +396,7 @@
             <div>
               <label id="slotLocationLabel" for="slotLocation">Room / Venue</label>
               <input id="slotLocation" type="text" required placeholder="e.g., SOC-302 or TISSA Room 2" />
+              <small>Example: <b>SOC-302</b> (Face-to-Face) or <b>https://meet.google.com/abc-xyz</b> (Online)</small>
             </div>
             <div style="display:flex; align-items:flex-end;">
               <button type="submit" class="primary" style="width:100%;">+ Publish Slot</button>
@@ -508,6 +509,7 @@
       el.className = `alert ${type}`;
       el.textContent = message;
       el.classList.remove("hidden");
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
     function hideAlert() {
