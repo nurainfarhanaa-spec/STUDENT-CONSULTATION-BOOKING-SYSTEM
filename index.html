@@ -296,7 +296,7 @@
     <section id="studentView" class="hidden">
       <div class="card">
         <h2>Available Consultation Slots</h2>
-        <p class="muted">Filter slots by lecturer, date, or consultation mode. Double-booking is blocked automatically.</p>
+        <p class="muted">Book face-to-face consultations or online meetings. Online meeting links are shared with you after the lecturer approves your request.</p>
 
         <label class="toggle-row">
           <input type="checkbox" id="simulateConflictToggle" />
@@ -332,7 +332,8 @@
             <thead>
               <tr>
                 <th>Lecturer</th>
-                <th>Date & Time</th>
+                <th>Date</th>
+                <th>Time</th>
                 <th>Mode</th>
                 <th>Location / Link</th>
                 <th>Status</th>
@@ -344,6 +345,27 @@
         </div>
       </div>
 
+      <div id="consultationRequestPanel" class="card hidden">
+        <h2>Request Consultation</h2>
+        <p class="muted">
+          <span id="requestModeSummary"></span><br />
+          <span id="requestDateSummary"></span><br />
+          <span id="requestTimeSummary"></span>
+        </p>
+        <form id="bookingRequestForm">
+          <div class="form-row">
+            <div>
+              <label for="bookingTopic">Consultation Topic</label>
+              <input id="bookingTopic" type="text" required maxlength="120" placeholder="e.g., Project proposal feedback" />
+            </div>
+            <div style="display:flex; align-items:flex-end; gap:8px;">
+              <button type="submit" class="primary" style="flex:1;">Submit Consultation Request</button>
+              <button id="btnCancelBookingRequest" type="button">Cancel</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
       <div class="card">
         <h2>My Consultation Requests</h2>
         <div style="overflow-x:auto;">
@@ -352,8 +374,10 @@
               <tr>
                 <th>ID</th>
                 <th>Lecturer</th>
-                <th>Slot</th>
+                <th>Date</th>
+                <th>Time</th>
                 <th>Mode</th>
+                <th>Location / Meeting Link</th>
                 <th>Topic</th>
                 <th>Status</th>
                 <th>Action</th>
@@ -413,7 +437,8 @@
               <tr>
                 <th>ID</th>
                 <th>Student</th>
-                <th>Slot</th>
+                <th>Date</th>
+                <th>Time</th>
                 <th>Mode</th>
                 <th>Topic</th>
                 <th>Status</th>
@@ -432,7 +457,8 @@
             <thead>
               <tr>
                 <th>Slot ID</th>
-                <th>Date & Time</th>
+                <th>Date</th>
+                <th>Time</th>
                 <th>Mode</th>
                 <th>Location / Link</th>
                 <th>Availability</th>
@@ -455,6 +481,7 @@
   <script>
     const STORAGE_KEY = "scbs_d3_db_v1";
     const SESSION_KEY = "scbs_d3_session_v1";
+    const ONLINE_SLOTS_MIGRATION_KEY = "scbs_d3_online_slots_migration_v1";
 
     const SEED_DB = {
       users: [
@@ -474,7 +501,9 @@
       consultation_slots: [
         { slot_id: 101, lecturer_id: 1, date: "2027-01-12", start_time: "10:00", end_time: "10:30", consultation_type: "Online", location_or_link: "https://meet.google.com/d2-review", is_available: true },
         { slot_id: 102, lecturer_id: 1, date: "2027-01-12", start_time: "11:00", end_time: "11:30", consultation_type: "Face-to-Face", location_or_link: "SOC-302", is_available: true },
-        { slot_id: 103, lecturer_id: 2, date: "2027-01-14", start_time: "14:00", end_time: "14:30", consultation_type: "Face-to-Face", location_or_link: "SOC-214", is_available: false }
+        { slot_id: 103, lecturer_id: 2, date: "2027-01-14", start_time: "14:00", end_time: "14:30", consultation_type: "Face-to-Face", location_or_link: "SOC-214", is_available: false },
+        { slot_id: 104, lecturer_id: 1, date: "2027-01-13", start_time: "10:00", end_time: "10:30", consultation_type: "Online", location_or_link: "https://meet.google.com/online-104", is_available: true },
+        { slot_id: 105, lecturer_id: 2, date: "2027-01-14", start_time: "15:00", end_time: "15:30", consultation_type: "Online", location_or_link: "https://meet.google.com/online-105", is_available: true }
       ],
       booking_requests: [
         { request_id: 501, student_id: 2, lecturer_id: 2, slot_id: 103, topic: "D2 Sequence Diagram Review", status: "Pending", cancelled_by_role: null, created_at: "2026-12-30T01:00:00Z" }
@@ -485,9 +514,25 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_DB));
+        localStorage.setItem(ONLINE_SLOTS_MIGRATION_KEY, "true");
         return structuredClone(SEED_DB);
       }
-      return JSON.parse(raw);
+      const db = JSON.parse(raw);
+      if (localStorage.getItem(ONLINE_SLOTS_MIGRATION_KEY) !== "true") {
+        SEED_DB.consultation_slots
+          .filter(slot => slot.consultation_type === "Online")
+          .forEach(seedSlot => {
+            const existingSlot = db.consultation_slots.find(slot => slot.slot_id === seedSlot.slot_id);
+            if (existingSlot && existingSlot.consultation_type === "Online") return;
+            const slotId = existingSlot
+              ? Math.max(100, ...db.consultation_slots.map(slot => slot.slot_id)) + 1
+              : seedSlot.slot_id;
+            db.consultation_slots.push({ ...seedSlot, slot_id: slotId });
+          });
+        localStorage.setItem(ONLINE_SLOTS_MIGRATION_KEY, "true");
+        saveDb(db);
+      }
+      return db;
     }
 
     function saveDb(db) {
@@ -528,8 +573,22 @@
       return usr ? `${usr.name} (${stu.matric_no})` : "Unknown Student";
     }
 
-    function formatSlot(slot) {
-      return `${slot.date} · ${slot.start_time}–${slot.end_time}`;
+    function formatDate(slot) {
+      const [year, month, day] = slot.date.split("-");
+      return `${day}/${month}/${year}`;
+    }
+
+    function formatTime(slot) {
+      return `${slot.start_time}–${slot.end_time}`;
+    }
+
+    function hasActiveBookingForSlot(db, slot) {
+      return db.booking_requests.some(request => {
+        if (!["Pending", "Approved", "Completed"].includes(request.status)) return false;
+        const bookedSlot = db.consultation_slots.find(existing => existing.slot_id === request.slot_id);
+        return bookedSlot && bookedSlot.lecturer_id === slot.lecturer_id && bookedSlot.date === slot.date &&
+          slot.start_time < bookedSlot.end_time && slot.end_time > bookedSlot.start_time;
+      });
     }
 
     function render() {
@@ -579,6 +638,7 @@
 
       const dateVal = document.getElementById("filterDate").value;
       const modeVal = document.getElementById("filterMode").value;
+      const stu = db.students.find(st => st.user_id === session.user_id);
 
       const slotsBody = document.getElementById("studentSlotsBody");
       const filteredSlots = db.consultation_slots.filter(s => {
@@ -589,26 +649,25 @@
       });
 
       slotsBody.innerHTML = filteredSlots.map(s => {
-        const locHtml = s.consultation_type === "Online"
-          ? `<a href="${s.location_or_link}" target="_blank" rel="noopener">${s.location_or_link}</a>`
-          : s.location_or_link;
+        const locHtml = s.consultation_type === "Online" ? "Online meeting (link after approval)" : s.location_or_link;
+        const isBooked = !s.is_available || hasActiveBookingForSlot(db, s);
         return `
           <tr>
             <td>${lecturerName(db, s.lecturer_id)}</td>
-            <td>${formatSlot(s)}</td>
+            <td>${formatDate(s)}</td>
+            <td>${formatTime(s)}</td>
             <td>${s.consultation_type}</td>
             <td>${locHtml}</td>
-            <td><span class="status ${s.is_available ? "Approved" : "Cancelled"}">${s.is_available ? "Available" : "Unavailable"}</span></td>
+            <td><span class="status ${isBooked ? "Cancelled" : "Approved"}">${isBooked ? "Unavailable" : "Available"}</span></td>
             <td>
-              <button class="small primary" ${!s.is_available ? "disabled" : ""} onclick="requestBooking(${s.slot_id})">
-                Request Booking
+              <button class="small primary" ${isBooked ? "disabled" : ""} onclick="requestBooking(${s.slot_id})">
+                ${s.consultation_type === "Online" ? "Request Online Meeting" : "Request Face-to-Face"}
               </button>
             </td>
           </tr>
         `;
-      }).join("") || `<tr><td colspan="6" class="muted">No matching slots found.</td></tr>`;
+      }).join("") || `<tr><td colspan="7" class="muted">No matching slots found.</td></tr>`;
 
-      const stu = db.students.find(st => st.user_id === session.user_id);
       const myReqs = db.booking_requests.filter(r => r.student_id === stu.student_id);
       const reqBody = document.getElementById("studentRequestsBody");
 
@@ -619,8 +678,14 @@
           <tr>
             <td>#${r.request_id}</td>
             <td>${lecturerName(db, r.lecturer_id)}</td>
-            <td>${slot ? formatSlot(slot) : "Slot #" + r.slot_id}</td>
+            <td>${slot ? formatDate(slot) : "Slot #" + r.slot_id}</td>
+            <td>${slot ? formatTime(slot) : "-"}</td>
             <td>${slot ? slot.consultation_type : "-"}</td>
+            <td>${slot && slot.consultation_type === "Online"
+              ? (r.status === "Approved" || r.status === "Completed"
+                ? `<a href="${slot.location_or_link}" target="_blank" rel="noopener">Join online meeting</a>`
+                : "Link available after approval")
+              : (slot ? slot.location_or_link : "-")}</td>
             <td>${r.topic}</td>
             <td><span class="status ${r.status}">${r.status}</span>${r.cancelled_by_role ? ` <small class="muted">by ${r.cancelled_by_role}</small>` : ""}</td>
             <td>
@@ -628,7 +693,7 @@
             </td>
           </tr>
         `;
-      }).join("") || `<tr><td colspan="7" class="muted">No booking requests yet.</td></tr>`;
+      }).join("") || `<tr><td colspan="9" class="muted">No booking requests yet.</td></tr>`;
     }
 
     function renderLecturerPortal(db, session) {
@@ -651,26 +716,28 @@
           <tr>
             <td>#${r.request_id}</td>
             <td>${studentName(db, r.student_id)}</td>
-            <td>${slot ? formatSlot(slot) : "Slot #" + r.slot_id}</td>
+            <td>${slot ? formatDate(slot) : "Slot #" + r.slot_id}</td>
+            <td>${slot ? formatTime(slot) : "-"}</td>
             <td>${slot ? slot.consultation_type : "-"}</td>
             <td>${r.topic}</td>
             <td><span class="status ${r.status}">${r.status}</span>${r.cancelled_by_role ? ` <small class="muted">by ${r.cancelled_by_role}</small>` : ""}</td>
             <td class="actions-cell">${btns.join("") || "-"}</td>
           </tr>
         `;
-      }).join("") || `<tr><td colspan="7" class="muted">No incoming requests.</td></tr>`;
+      }).join("") || `<tr><td colspan="8" class="muted">No incoming requests.</td></tr>`;
 
       const mySlots = db.consultation_slots.filter(s => s.lecturer_id === lec.lecturer_id);
       const slotBody = document.getElementById("lecturerSlotsBody");
       slotBody.innerHTML = mySlots.map(s => `
         <tr>
           <td>#${s.slot_id}</td>
-          <td>${formatSlot(s)}</td>
+          <td>${formatDate(s)}</td>
+          <td>${formatTime(s)}</td>
           <td>${s.consultation_type}</td>
           <td>${s.location_or_link}</td>
           <td><span class="status ${s.is_available ? "Approved" : "Cancelled"}">${s.is_available ? "Available" : "Booked / Unavailable"}</span></td>
         </tr>
-      `).join("") || `<tr><td colspan="5" class="muted">No slots created yet.</td></tr>`;
+      `).join("") || `<tr><td colspan="6" class="muted">No slots created yet.</td></tr>`;
     }
 
     let activeSchemaTable = "users";
@@ -688,38 +755,68 @@
       renderDbInspector(loadDb());
     };
 
+    let pendingBookingSlotId = null;
+
     window.requestBooking = (slotId) => {
-      const simConflict = document.getElementById("simulateConflictToggle").checked;
-      if (simConflict) {
+      const db = loadDb();
+      const slot = db.consultation_slots.find(s => s.slot_id === slotId);
+
+      if (!slot || !slot.is_available || hasActiveBookingForSlot(db, slot)) {
+        showAlert("error", "This consultation slot is no longer available.");
+        render();
+        return;
+      }
+
+      pendingBookingSlotId = slotId;
+      document.getElementById("requestModeSummary").textContent =
+        `${slot.consultation_type} consultation with ${lecturerName(db, slot.lecturer_id)}`;
+      document.getElementById("requestDateSummary").textContent = `Date: ${formatDate(slot)}`;
+      document.getElementById("requestTimeSummary").textContent = `Time: ${formatTime(slot)}`;
+      document.getElementById("bookingTopic").value = "";
+      document.getElementById("consultationRequestPanel").classList.remove("hidden");
+      document.getElementById("bookingTopic").focus();
+      document.getElementById("consultationRequestPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    document.getElementById("bookingRequestForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (pendingBookingSlotId === null) return;
+
+      if (document.getElementById("simulateConflictToggle").checked) {
         showAlert("error", "This consultation slot is no longer available.");
         return;
       }
 
       const db = loadDb();
       const session = getSession();
-      const stu = db.students.find(s => s.user_id === session.user_id);
-      const slot = db.consultation_slots.find(s => s.slot_id === slotId);
-
-      const activeConflict = db.booking_requests.some(
-        r => r.slot_id === slotId && (r.status === "Pending" || r.status === "Approved")
-      );
-
-      if (!slot || !slot.is_available || activeConflict) {
+      const student = session && db.students.find(s => s.user_id === session.user_id);
+      const slot = db.consultation_slots.find(s => s.slot_id === pendingBookingSlotId);
+      if (!student || !slot) {
         showAlert("error", "This consultation slot is no longer available.");
+        document.getElementById("consultationRequestPanel").classList.add("hidden");
+        pendingBookingSlotId = null;
         render();
         return;
       }
 
-      const topic = prompt("Enter consultation topic (e.g., D2 ERD Walkthrough):", "Project Consultation");
+      if (!slot.is_available || hasActiveBookingForSlot(db, slot)) {
+        showAlert("error", "This consultation slot is no longer available.");
+        document.getElementById("consultationRequestPanel").classList.add("hidden");
+        pendingBookingSlotId = null;
+        render();
+        return;
+      }
+
+      const topic = document.getElementById("bookingTopic").value.trim();
       if (!topic) return;
 
       const nextId = Math.max(500, ...db.booking_requests.map(r => r.request_id)) + 1;
       db.booking_requests.push({
         request_id: nextId,
-        student_id: stu.student_id,
+        student_id: student.student_id,
         lecturer_id: slot.lecturer_id,
         slot_id: slot.slot_id,
-        topic: topic.trim(),
+        topic,
         status: "Pending",
         cancelled_by_role: null,
         created_at: new Date().toISOString()
@@ -727,9 +824,18 @@
       slot.is_available = false;
 
       saveDb(db);
+      document.getElementById("bookingRequestForm").reset();
+      document.getElementById("consultationRequestPanel").classList.add("hidden");
+      pendingBookingSlotId = null;
       showAlert("success", `Booking request #${nextId} submitted (Pending approval).`);
       render();
-    };
+    });
+
+    document.getElementById("btnCancelBookingRequest").addEventListener("click", () => {
+      document.getElementById("bookingRequestForm").reset();
+      document.getElementById("consultationRequestPanel").classList.add("hidden");
+      pendingBookingSlotId = null;
+    });
 
     window.cancelBooking = (requestId, role) => {
       const db = loadDb();
@@ -852,7 +958,7 @@
       );
 
       if (hasOverlap) {
-        showAlert("error", "This slot overlaps with an existing slot. Please choose a different time.");
+        showAlert("error", "you are already request for this session consultation");
         return;
       }
 
